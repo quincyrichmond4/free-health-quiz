@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Health Gap Assessment</title></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Free Health Assessment Quiz</title></head><body>
 
 <style>
 /* Layout: one centered column, a stack of cards. Teal accent, red/amber/green only for tier state. */
@@ -85,10 +85,6 @@ h2{font-size:20px;margin:0 0 4px;text-wrap:balance}
 <div class="wrap" id="app"></div>
 
 <script>
-/* ===== PER-COPY SETTING: edit this line for each teammate copy ===== */
-var APPLY_URL  = "https://www.jotform.com/form/263486763167066";
-/* =================================================================== */
-
 var ORDER = ["blood","nutrition","fitness","sleep"];
 var PILLARS = {
  blood:    {name:"Bloodwork", good:"You tested recently and understand your results, so you have a baseline to build on."},
@@ -351,15 +347,6 @@ function chips(fills){
   return '<div class="chips"><span class="lbl">Fill it with:</span>'+fills.map(function(k){return '<span class="chip">'+esc(SUP[k].name)+'</span>';}).join("")+'</div>';
 }
 
-function ctaBlock(r){
-  var n = r.nGaps;
-  var lead = n>0 ? 'Your answers point to '+n+' possible gap'+(n===1?'':'s')+' across '+r.areas+' area'+(r.areas===1?'':'s')+'. If '+(n===1?'it stays':'they stay')+' as '+(n===1?'it is':'they are')+', '+(n===1?'it':'they')+' could keep holding you back from your goals.' : 'Your answers show few gaps.';
-  var close = n>0 ? ' Apply for enrollment in a personalized health program and get the support to fill them.' : ' Apply for enrollment in a personalized health program to keep building on that.';
-  return '<div class="cta"><p><b class="red">'+lead+'</b>'+close+'</p>'+
-  '<p><b>Only 1 to 2 people per batch get a FREE first at-home blood test ($200-350 value) if they qualify.</b></p>'+
-  '<a class="btn" href="'+esc(APPLY_URL)+'" target="_blank" rel="noopener">HELP ME FILL MY GAPS</a></div>';
-}
-
 function renderResults(r){
   var goals = ans.goals || "";
   var h = '<div class="card res"><span class="tag">Your Free Health Assessment Results</span><h1>Your Health Gaps and How to Fill Them</h1>';
@@ -381,9 +368,6 @@ function renderResults(r){
     });
     h += '</div>';
   }
-
-  /* the call to action sits right under the summary */
-  h += ctaBlock(r);
 
   /* the roadmap: weakest area first, every gap with what fills it */
   var shown = r.sorted.filter(function(p){return p.f.length>0;});
