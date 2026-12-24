@@ -81,6 +81,14 @@ h2{font-size:20px;margin:0 0 4px;text-wrap:balance}
 .rmi li{margin:3px 0}
 .rmi .why{font-size:14px;margin:0}
 .rmi .why b{color:var(--acc)}
+.dl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 4px}
+.dl .btn{display:inline-flex;align-items:center;gap:8px}
+.dl .small{margin:0}
+.taken{margin:0 0 6px}
+.pdfing .wrap{width:680px;max-width:none;padding-left:16px;padding-right:16px}
+.pdfing .card.res{margin:0;border:0}
+.pdfing .gap,.pdfing .rmi,.pdfing .cat,.pdfing .sup{break-inside:avoid;page-break-inside:avoid}
+@media print{.noprint{display:none!important}body{background:#fff}.card{border:0}}
 </style>
 <div class="wrap" id="app"></div>
 
@@ -350,6 +358,8 @@ function chips(fills){
 function renderResults(r){
   var goals = ans.goals || "";
   var h = '<div class="card res"><span class="tag">Your Free Health Assessment Results</span><h1>Your Health Gaps and How to Fill Them</h1>';
+  h += '<p class="small taken">Taken on '+esc(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))+'</p>';
+  h += dlBtn("dl1");
   h += '<div class="scorebox"><div class="score c-'+r.overall.k+'">'+r.score+'<span>/100</span></div><div><b class="lv-'+(r.overall.k==="bad"?"high":(r.overall.k==="warn"?"mod":"low"))+'">'+r.overall.label+'</b><div class="small">Higher means fewer gaps. '+r.priority+' priority area'+(r.priority===1?'':'s')+'.</div></div></div>';
   if(goals){h += '<p>Your goal: '+esc(goals)+'.'+(r.nGaps?' <span class="red">These gaps could be getting in the way.</span>':'')+'</p>';}
   h += '<div class="cats">';
@@ -388,8 +398,98 @@ function renderResults(r){
     h += '</div>';
   }
   h += stepsHtml(buildSteps(r));
+  h += dlBtn("dl2");
   h += '<p class="small fine" style="margin-top:18px">Educational only. This report is not medical advice and does not diagnose, treat or prevent any condition. Talk to your doctor before changing supplements or medications.</p></div>';
   app.innerHTML = h; window.scrollTo(0,0);
+  ["dl1","dl2"].forEach(function(id){var b=document.getElementById(id); if(b) b.onclick=downloadPdf;});
+}
+
+/* ---------- download results as a PDF, made on the person's own device ---------- */
+function dlBtn(id){
+  return '<div class="dl noprint" data-html2canvas-ignore="true"><button class="btn" id="'+id+'" type="button">Download my results (PDF)</button><span class="small dlmsg" aria-live="polite"></span></div>';
+}
+var PDFLIBS = [
+  ["html2canvas","https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"],
+  ["jspdf","https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"]
+];
+var pdfBusy = false;
+function loadScript(name,src){
+  return new Promise(function(ok,fail){
+    if(window[name]){ok();return;}
+    var s=document.createElement("script"); s.src=src; s.onload=function(){window[name]?ok():fail();}; s.onerror=fail;
+    document.head.appendChild(s);
+  });
+}
+function setMsg(t){app.querySelectorAll(".dlmsg").forEach(function(el){el.textContent=t;});}
+
+/* where a page may end: never through the middle of a card, step or line of text */
+function blocks(el){
+  var top = el.getBoundingClientRect().top, out = [];
+  el.querySelectorAll(".gap,.rmi,.cat,.sup,.scorebox,.sect .hd,h1,h2,h3,p,li,.tag,.chips").forEach(function(n){
+    if(n.closest("[data-html2canvas-ignore]")){return;}
+    var r = n.getBoundingClientRect(), b = r.bottom-top;
+    /* keep a heading with what follows it */
+    if(/^H[123]$/.test(n.tagName) || n.classList.contains("hd")){
+      var nx = n.nextElementSibling;
+      if(!nx && n.parentElement && n.parentElement.classList.contains("hd")){nx = n.parentElement.nextElementSibling;}
+      if(nx){b = Math.max(b, nx.getBoundingClientRect().bottom-top);}
+    }
+    out.push([r.top-top, b]);
+  });
+  return out;
+}
+function cutAt(bl, start, limit){
+  var best = limit;
+  var cands = []; bl.forEach(function(x){cands.push(x[0]-6, x[1]+2, x[0], x[1]);});
+  cands = cands.filter(function(y){return y>start+80 && y<=limit;}).sort(function(a,b){return b-a;});
+  for(var i=0;i<cands.length;i++){
+    var y = cands[i];
+    if(!bl.some(function(x){return x[0]<y && x[1]>y;})){return y;}
+  }
+  return best;
+}
+
+function downloadPdf(){
+  if(pdfBusy){return;}
+  pdfBusy = true; setMsg("Preparing your PDF...");
+  var root = document.documentElement, prevTheme = root.getAttribute("data-theme"), prevY = window.scrollY;
+  function done(){
+    root.classList.remove("pdfing");
+    if(prevTheme===null){root.removeAttribute("data-theme");}else{root.setAttribute("data-theme",prevTheme);}
+    window.scrollTo(0,prevY);
+    pdfBusy = false;
+  }
+  var el, bl;
+  Promise.all(PDFLIBS.map(function(x){return loadScript(x[0],x[1]);})).then(function(){
+    root.setAttribute("data-theme","light"); /* always a white page, even in dark mode */
+    root.classList.add("pdfing");
+    window.scrollTo(0,0);
+    el = app.querySelector(".card.res");
+    return html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(window.innerWidth,760),
+      /* measure page-break points on the exact copy that gets drawn */
+      onclone:function(doc){var c = doc.querySelector(".card.res"); bl = blocks(c); bl.w = c.offsetWidth;}});
+  }).then(function(canvas){
+    var J = window.jspdf.jsPDF, pdf = new J({unit:"mm",format:"letter",orientation:"portrait"});
+    var PW = 215.9, PH = 279.4, M = 12, cw = PW-2*M;
+    var cssW = bl.w || el.offsetWidth, k = canvas.width/cssW, mmPerPx = cw/cssW, pageH = (PH-2*M)/mmPerPx;
+    var totalH = canvas.height/k, start = 0, first = true;
+    while(start < totalH-4){
+      var end = (start+pageH >= totalH) ? totalH : cutAt(bl, start, start+pageH);
+      var sh = Math.round((end-start)*k), part = document.createElement("canvas");
+      part.width = canvas.width; part.height = sh;
+      var g = part.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,part.width,sh);
+      g.drawImage(canvas, 0, Math.round(start*k), canvas.width, sh, 0, 0, canvas.width, sh);
+      if(!first){pdf.addPage();} first = false;
+      pdf.addImage(part.toDataURL("image/jpeg",0.92),"JPEG",M,M,cw,(end-start)*mmPerPx);
+      start = end;
+    }
+    var d = new Date(), stamp = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    pdf.save("My Health Quiz Results "+stamp+".pdf");
+    done(); setMsg("Saved. Check your downloads.");
+  }).catch(function(){
+    done(); setMsg("");
+    window.print(); /* fallback: the device's own Save as PDF */
+  });
 }
 
 renderIntro();
