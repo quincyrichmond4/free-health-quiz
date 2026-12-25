@@ -95,9 +95,9 @@ h2{font-size:20px;margin:0 0 4px;text-wrap:balance}
 <script>
 var ORDER = ["blood","nutrition","fitness","sleep"];
 var PILLARS = {
- blood:    {name:"Bloodwork", good:"You tested recently and understand your results, so you have a baseline to build on."},
- nutrition:{name:"Nutrition", good:"Your eating, energy and supplement habits give you a solid base."},
- fitness:  {name:"Fitness", good:"Your training routine is in good shape."},
+ blood:    {name:"Bloodwork Understanding", good:"You tested recently and understand your results, so you have a baseline to build on."},
+ nutrition:{name:"Nutrition Habits", good:"Your eating, energy and supplement habits give you a solid base."},
+ fitness:  {name:"Strength and Fitness", good:"Your training routine is in good shape."},
  sleep:    {name:"Sleep and Recovery", good:"Your sleep and recovery look solid."}
 };
 /* the kinds of support a gap can be filled with */
@@ -123,12 +123,12 @@ var SECTIONS = [
    sc:function(a){return pts({"Within the last 6 months":2,"6 to 12 months ago":1},a);}}
  ]},
  {t:"Bloodwork", s:"", q:[
-  {id:"explained", type:"one", pillar:"blood", text:"Did anyone explain your results and turn them into a plan?", o:["Yes, I understood and got a plan","I understood some of it","No, I just got the numbers","I have not had a test"],
+  {id:"explained", type:"one", pillar:"blood", text:"Did anyone explain your results and turn them into a plan?", o:["Yes, I understood and got a plan","I understood some of it","No, I just got the numbers"],
    sc:function(a){return pts({"Yes, I understood and got a plan":2,"I understood some of it":1},a);}}
  ]},
  {t:"Nutrition", s:"", q:[
   {id:"protein", type:"one", pillar:"nutrition", text:"How often do you include protein in your meals?", o:["At every meal","At most meals","At some meals","Rarely, or I'm not sure"],
-   sc:function(a){return pts({"At every meal":2,"At most meals":1},a);}}
+   sc:function(a){return pts({"At every meal":2,"At most meals":2,"At some meals":1},a);}}
  ]},
  {t:"Nutrition", s:"", q:[
   {id:"slumps", type:"one", pillar:"nutrition", text:"How often does your energy crash during the day?", o:["Rarely","A few days a week","Most days"],
@@ -172,13 +172,14 @@ function header(){
 
 function renderIntro(){
   app.innerHTML = '<div class="card"><span class="tag">Free Health Assessment Quiz</span><h1>What Support Does Your Body Need?</h1>'+
-  '<p class="sub">Take this free 2-minute health assessment to see where your health gaps are and what could fill them. It checks your bloodwork, nutrition, fitness and sleep, then gives you a personalized step-by-step roadmap. Just tap '+QCOUNT+' quick answers to see.</p>'+
+  '<p class="sub">Take this free health assessment to see where your health gaps are and what could fill them. It checks your bloodwork, nutrition, fitness and sleep, then gives you a personalized step-by-step roadmap.</p>'+
   '<button class="btn" id="start">Start the assessment</button><p class="small" style="margin-top:14px">Educational only. This is not medical advice and does not diagnose or treat any condition.</p></div>';
   document.getElementById("start").onclick = function(){step=0;renderStep();};
 }
 
 function renderStep(){
   advancing = false;
+  if(SECTIONS[step] && SECTIONS[step].q[0].id==="explained" && ans.lasttest==="Never"){delete ans.explained; if(window.__back){step--;}else{step++;}}
   var sec = SECTIONS[step], last = step===SECTIONS.length-1;
   var h = '<div class="card">'+header()+'<h2 style="margin-top:16px">'+esc(tc(sec.t))+'</h2>'+(sec.s?'<p class="sub">'+esc(sec.s)+'</p>':'');
   sec.q.forEach(function(q){
@@ -207,7 +208,7 @@ function wire(sec, last){
       },180);
     };
   });
-  var b = document.getElementById("back"); if(b) b.onclick=function(){step--;renderStep();};
+  var b = document.getElementById("back"); if(b) b.onclick=function(){window.__back=true;step--;renderStep();window.__back=false;};
 }
 
 /* ---------- scoring ---------- */
@@ -218,7 +219,7 @@ function findings(id){
   var f = [];
   function add(sev,h,d,fills){f.push({sev:sev,h:h,d:d,fills:fills});}
   var goal = function(g){return has("goals",g);};
-  var none = has("lasttest","Never") || has("explained","I have not had a test");
+  var none = has("lasttest","Never");
   var stale = hasAny("lasttest",["1 to 2 years ago","More than 2 years ago","Never"]);
   var proteinLow = hasAny("protein",["At some meals","Rarely, or I'm not sure"]);
   var trainLow = hasAny("training",["0 days","1 to 2 days"]);
@@ -230,36 +231,32 @@ function findings(id){
     if(none || stale){
       add("bad","No recent bloodwork behind your plan", ans.lasttest==="Never" ? "You have never had a full blood test. Without numbers, it is hard to know what support your body needs." : "Your last blood test was "+String(ans.lasttest).toLowerCase()+". Without current numbers, it is hard to know what support your body needs.",["blood"]);
     } else if(has("lasttest","6 to 12 months ago")){
-      add("warn","Your bloodwork is getting old","Levels like Vitamin D, ferritin and testosterone can shift within months, so an older test may not match where you are now.",["blood"]);
+      add("warn","Your bloodwork is getting old","Some levels, like vitamin D and ferritin, change with season, illness, diet and supplements, so an older test may not match where you are now.",["blood"]);
     }
     if(has("explained","No, I just got the numbers")){add("warn","Your results were never turned into a plan","Having numbers is not the same as knowing what support each one calls for.",["blood","clinician"]);}
     else if(has("explained","I understood some of it")){add("warn","Only part of your results is clear","Knowing what every number means is what turns a test into a plan.",["blood","clinician"]);}
   }
   if(id==="nutrition"){
-    if(proteinLow){add("warn","Protein may be spread thin","Protein at only some meals can make it harder to build muscle, stay full and recover.",["nutrition"]);}
-    if(has("slumps","Most days")){add("bad","Always tired?","Regular crashes may trace back to meals, sleep or nutrient levels. Even a blood test that looked normal may not show the full picture, and a plan built around your own numbers helps narrow it down.",["blood","nutrition","recovery"]);}
-    else if(has("slumps","A few days a week")){add("warn","Your energy dips a few days a week","Dips like this may be tied to meal timing, sleep or low nutrient levels.",["nutrition","recovery"]);}
-    if(guess){add("bad","Your supplements may not match your own numbers","You pick supplements from ads, other people or reviews. None are matched to your own results.",["supps","blood"]);}
-    else if(has("supps","I take some and I'm not sure why")){add("warn","You are not sure what you take fits you","Not being sure may mean nothing has been matched to your own results yet.",["supps","blood"]);}
-    if(goal("Lose fat") && (proteinLow || trainLow)){
-      var miss = []; if(proteinLow)miss.push("protein at most meals"); if(trainLow)miss.push("more regular strength training");
-      add("warn","Your fat loss goal is missing some inputs","Your answers point to gaps in: "+miss.join(" and ")+".",["nutrition","fitness"]);
-    }
+    if(proteinLow){add("warn","Protein may be spread thin","Getting enough protein across the day supports muscle, fullness and recovery, and protein at only some meals can make that harder.",["nutrition"]);}
+    if(has("slumps","Most days")){add("bad","Always tired?","Regular crashes can trace back to meals, sleep, stress, medicines, health conditions or nutrient levels. Even a blood test that looked normal may not show the full picture, so it is worth talking with a clinician if this keeps up.",["blood","nutrition","recovery"]);}
+    else if(has("slumps","A few days a week")){add("warn","Your energy dips a few days a week","Dips like this may be tied to meal timing, sleep, stress or low nutrient levels.",["nutrition","recovery"]);}
+    if(guess){add("bad","Your supplements may not match your own numbers","You pick supplements from ads, other people or reviews. That does not account for your own results, medicines or health history.",["supps","blood"]);}
+    else if(has("supps","I take some and I'm not sure why")){add("warn","You are not sure what you take fits you","Not being sure is a good reason to review them with your clinician.",["supps","blood"]);}
+    if(goal("Lose fat") && proteinLow){add("warn","Your fat loss goal is missing some protein","Your answers point to a gap in protein at most meals.",["nutrition"]);}
+    if(goal("Build muscle") && proteinLow){add("warn","Your muscle goal is missing some protein","Building muscle leans on enough protein across the day. Your answers point to a gap in protein at most meals.",["nutrition"]);}
     if(goal("More energy") && (has("slumps","Most days") || tired)){add("warn","Your energy goal needs more than one fix","Meals, sleep and nutrient levels can all drive energy, and your answers point to more than one gap.",["nutrition","recovery","blood"]);}
   }
   if(id==="fitness"){
-    if(has("training","0 days")){add("bad","No strength training in place","Without strength work, body composition and energy goals are harder to move.",["fitness"]);}
-    else if(has("training","1 to 2 days")){add("warn","Strength training may be below what your goals need","Many goals need 3 or more sessions a week with a plan that progresses.",["fitness"]);}
-    if(goal("Build muscle") && (proteinLow || trainLow)){
-      var m2 = []; if(proteinLow)m2.push("protein at most meals"); if(trainLow)m2.push("3 or more strength sessions a week");
-      add("warn","Your muscle goal is missing some inputs","Building muscle leans on protein and a plan that progresses. Your answers point to gaps in: "+m2.join(" and ")+".",["fitness","nutrition"]);
-    }
+    if(has("training","0 days")){add("bad","No strength training in place","Strength work helps build and keep muscle, which supports body composition and energy goals.",["fitness"]);}
+    else if(has("training","1 to 2 days")){add("warn","Strength training may be below what your goals need","The general guideline is at least 2 strength sessions a week, and many goals benefit from 3 or more with a plan that progresses.",["fitness"]);}
+    if(goal("Lose fat") && trainLow){add("warn","Your fat loss goal is missing some strength training","Your answers point to a gap in regular strength training.",["fitness"]);}
+    if(goal("Build muscle") && trainLow){add("warn","Your muscle goal is missing some strength training","Building muscle leans on a plan that progresses. Your answers point to a gap in regular strength sessions.",["fitness"]);}
   }
   if(id==="sleep"){
-    if(has("sleep","Under 7 hours and I wake tired")){add("bad","Short sleep and waking tired","Low sleep and low recovery together can mask or mimic nutrient gaps. Bloodwork helps separate the two.",["recovery","blood"]);}
-    else if(has("sleep","Under 7 hours but I feel fine")){add("warn","You sleep under 7 hours","Even when you feel fine, short sleep can slow recovery and progress over time.",["recovery"]);}
-    else if(has("sleep","7 or more hours but I wake tired")){add("warn","You sleep enough but wake tired","Waking tired with enough hours may point to a recovery gap. Bloodwork can help show whether nutrition plays a part.",["recovery","blood"]);}
-    if(goal("More energy") && sleepShort){add("warn","Your energy goal may be tied to sleep","Poor sleep is a common driver of low energy, and your answers point to a sleep gap.",["recovery","blood"]);}
+    if(has("sleep","Under 7 hours and I wake tired")){add("bad","Short sleep and waking tired","Short sleep and low recovery can cause tiredness that looks like a nutrient gap. Looking at your sleep and your bloodwork together can help narrow down what is going on.",["recovery","blood"]);}
+    else if(has("sleep","Under 7 hours but I feel fine")){add("warn","You sleep under 7 hours","Even when you feel fine, regularly sleeping under 7 hours is linked to health risks and can slow recovery over time.",["recovery"]);}
+    else if(has("sleep","7 or more hours but I wake tired")){add("warn","You sleep enough but wake tired","Waking tired with enough hours can come from sleep quality, stress, nutrition or a health issue. If it keeps up, talk with a clinician. Bloodwork may help check whether nutrition plays a part.",["recovery","blood"]);}
+    if(goal("More energy") && sleepShort){add("warn","Your energy goal may be tied to sleep","Poor sleep is a common contributor to low energy, and your answers point to a sleep gap.",["recovery","blood"]);}
   }
   return f;
 }
@@ -293,7 +290,7 @@ function analyze(){
 function buildSteps(r){
   var W = {}; r.pil.forEach(function(p){W[p.id]=p.f.reduce(function(n,g){return n+(g.sev==="bad"?2:1);},0);});
   var goal = function(g){return has("goals",g);};
-  var none = has("lasttest","Never") || has("explained","I have not had a test");
+  var none = has("lasttest","Never");
   var stale = hasAny("lasttest",["1 to 2 years ago","More than 2 years ago","Never"]);
   var proteinLow = hasAny("protein",["At some meals","Rarely, or I'm not sure"]);
   var trainLow = hasAny("training",["0 days","1 to 2 days"]);
@@ -305,7 +302,7 @@ function buildSteps(r){
   if(W.blood>0){
     var b = [], bw;
     if(none||stale){
-      b.push("Book a full blood test that covers vitamin D, B12 and folate, iron and ferritin, magnesium, thyroid, cholesterol and lipids, blood sugar and A1c, and inflammation (CRP).");
+      b.push("Ask your clinician about bloodwork that fits your history and risk factors. Panels like this can include vitamin D, B12 and folate, iron and ferritin, magnesium, thyroid, cholesterol and lipids, blood sugar and A1c, and inflammation markers such as CRP.");
       bw = "Without current numbers, every food, training and supplement choice is a guess. A baseline makes your plan specific to you.";
     } else {
       b.push("Schedule a fresh test, since your last one was "+String(ans.lasttest).toLowerCase()+".");
@@ -316,31 +313,71 @@ function buildSteps(r){
   }
   if(W.sleep>0){
     var s2 = [];
-    if(sleepShort){s2.push("Set a fixed bedtime and wake time that gives you 7 to 8 hours, and hold it for 2 weeks.");}
-    if(tired){s2.push("Dim the lights and put screens away before bed, and skip caffeine after midday.");}
-    if(!s2.length){s2.push("Protect a steady 7 to 8 hour sleep window.");}
-    S.push({ord:2,w:W.sleep,title:"Protect your sleep and recovery",what:s2.slice(0,3),why:"Sleep drives recovery, energy and focus, and short sleep can look like a nutrient problem, so fixing it keeps you from chasing the wrong cause."});
+    if(sleepShort){s2.push("Set a fixed bedtime and wake time that gives you at least 7 hours, and hold it for 2 weeks.");}
+    if(tired){s2.push("Dim the lights and put screens away before bed, and avoid caffeine in the afternoon and evening.");}
+    if(!s2.length){s2.push("Protect a steady sleep window of at least 7 hours.");}
+    S.push({ord:2,w:W.sleep,title:"Protect your sleep and recovery",what:s2.slice(0,3),why:"Sleep supports recovery, energy and focus. Poor sleep can cause symptoms that overlap with some nutrient gaps, so both sleep habits and nutrition deserve attention."});
   }
   if(W.nutrition>0){
     var n1 = [], r1 = [];
-    if(proteinLow){n1.push("Put a protein source (eggs, fish, chicken, Greek yogurt, beans or a shake) in every meal."); r1.push("protein at only some meals");}
+    if(proteinLow){n1.push("Include a protein source (eggs, fish, chicken, Greek yogurt, beans or a shake) in most meals."); r1.push("protein at only some meals");}
     if(hasAny("slumps",["Most days","A few days a week"])){n1.push("For 2 weeks, jot down your meals, sleep hours and energy dips each day."); r1.push("energy crashes");}
-    if(guess || has("supps","I take some and I'm not sure why")){n1.push("List everything you take and what each one is for, and tell your licensed clinician about all of it."); r1.push("supplements not matched to your numbers");}
+    if(guess || has("supps","I take some and I'm not sure why")){n1.push("List everything you take and what each one is for, and tell your licensed clinician about all of it before you start, stop or change anything."); r1.push("supplements not matched to your numbers");}
     if(!n1.length){n1.push("Set a simple daily food target that matches your goal.");}
-    S.push({ord:3,w:W.nutrition,title:"Reset your eating and supplements",what:n1.slice(0,3),why:(r1.length?"Your answers show "+r1.join(", ")+". ":"")+"Food is the base for everything else, and supplements help most when they match what your blood test shows."});
+    S.push({ord:3,w:W.nutrition,title:"Reset your eating and supplements",what:n1.slice(0,3),why:(r1.length?"Your answers show "+r1.join(", ")+". ":"")+"Food is the base for everything else, and supplements work best when there is a clear reason to take them, such as a documented gap. Bloodwork can help guide some choices."});
   }
   if(W.fitness>0 || (goal("Lose fat") && trainLow)){
     var t1 = [];
-    if(has("training","0 days")){t1.push("Start with 2 full-body strength sessions a week and 1 longer walk.");}
-    else if(trainLow){t1.push("Build up to 3 strength sessions a week.");}
-    if(goal("Build muscle") && proteinLow){t1.push("Pair your training with protein at every meal.");}
+    if(has("training","0 days")){t1.push("Start with 2 manageable full-body strength sessions a week and regular walking, and build up gradually.");}
+    else if(trainLow){t1.push("Build up to at least 2 strength sessions a week, then add more if your goal and recovery allow.");}
+    if(goal("Build muscle") && proteinLow){t1.push("Pair your training with protein across your meals.");}
     if(!t1.length){t1.push("Follow one written plan and add weight or reps over time.");}
-    S.push({ord:4,w:W.fitness||1,title:"Build a training plan that progresses",what:t1.slice(0,3),why:"Strength work is what most body composition and healthy aging goals lean on, and a plan that progresses beats training by feel."});
+    S.push({ord:4,w:W.fitness||1,title:"Build a training plan that progresses",what:t1.slice(0,3),why:"Strength work is an important part of healthy aging and body composition goals, and a plan that progresses beats training by feel."});
   }
-  S.push({ord:5,w:99,keep:true,title:"Recheck your numbers",what:["Retest the same markers 3 to 12 months after you change your food, training, sleep or supplements."],why:"Markers shift gradually, so a retest shows what is working and what to adjust."});
+  S.push({ord:5,w:99,keep:true,title:"Recheck your numbers",what:["After you make real changes to food, training, sleep or supplements, ask your clinician whether repeating specific tests makes sense. Timing depends on the marker."],why:"A retest shows where a number is now. Your clinician can help interpret what may have influenced it."});
   if(S.length===1){S.unshift({ord:1,w:99,keep:true,title:"Keep what is working",what:["Stay consistent with your current sleep, training, eating and supplements."],why:"Your answers show few gaps, so consistency matters most now."});}
   S.sort(function(a,b){return a.ord-b.ord;});
   return S;
+}
+
+/* what the person answered, per pillar, so every result traces back to an answer */
+function toldUs(id){
+  var m = {
+   blood:[["lasttest","Last blood test"],["explained","Results explained"]],
+   nutrition:[["protein","Protein"],["slumps","Energy crashes"],["supps","Supplements"]],
+   fitness:[["training","Strength days a week"]],
+   sleep:[["sleep","Sleep"]]
+  }[id] || [];
+  var parts = [];
+  m.forEach(function(x){ if(ans[x[0]]){parts.push(x[1]+": "+ans[x[0]]);} });
+  return parts.join(" | ");
+}
+
+/* the three steps that matter most, picked from the roadmap by weight */
+function topSteps(steps){
+  return steps.filter(function(s){return s.ord!==5 && !(s.title==="Keep what is working");})
+    .sort(function(a,b){return b.w-a.w || a.ord-b.ord;}).slice(0,3);
+}
+function topHtml(steps){
+  var t = topSteps(steps);
+  if(!t.length){return "";}
+  var h = '<div class="sect"><h2>Start Here: Your Top '+t.length+' Priorities</h2><p class="small" style="margin:0">If you only do '+(t.length===1?'one thing':'these '+t.length+' things')+', start with these.</p><div class="rm">';
+  t.forEach(function(s,i){
+    h += '<div class="rmi"><span class="num">'+(i+1)+'</span><div><h3>'+esc(s.title)+'</h3><ul><li>'+esc(s.what[0])+'</li></ul></div></div>';
+  });
+  return h+'</div></div>';
+}
+
+/* how the scores work, in plain words */
+function howScoresWork(){
+  return '<div class="sect"><h2>How Your Scores Work</h2>'+
+  '<p class="small" style="margin:0 0 6px">Each score comes only from your answers to this short questionnaire. These are habit and awareness scores. They are not lab measurements, and they do not show whether you have a health problem.</p>'+
+  '<ul class="small" style="margin:0;padding-left:18px">'+
+  '<li><b>Bloodwork Understanding:</b> how recent your last test was and whether your results were explained.</li>'+
+  '<li><b>Nutrition Habits:</b> protein across your meals, energy crashes and how you choose supplements.</li>'+
+  '<li><b>Strength and Fitness:</b> how many days a week you do strength training.</li>'+
+  '<li><b>Sleep and Recovery:</b> your sleep hours and how rested you wake.</li></ul>'+
+  '<p class="small" style="margin:8px 0 0">Not having a recent test does not mean your health is poor. It means there is less information to work with. Your answers stay on your device. This quiz does not store them.</p></div>';
 }
 
 function stepsHtml(steps){
@@ -385,7 +422,7 @@ function renderResults(r){
     h += '<div class="sect"><h2>Your Gaps in Detail</h2><p class="small" style="margin:0">Areas are listed from the biggest gaps to the smallest.</p></div>';
   }
   shown.forEach(function(p,i){
-    h += '<div class="sect" style="margin-top:20px"><div class="hd"><h2 style="margin:0">'+esc(PILLARS[p.id].name)+'</h2><span class="pri">Priority '+(i+1)+'</span></div>';
+    h += '<div class="sect" style="margin-top:20px"><div class="hd"><h2 style="margin:0">'+esc(PILLARS[p.id].name)+'</h2><span class="pri">Priority '+(i+1)+'</span></div>'+(toldUs(p.id)?'<p class="small" style="margin:6px 0 0"><b>What you told us:</b> '+esc(toldUs(p.id))+'</p>':'');
     p.f.forEach(function(g){
       h += '<div class="gap'+(g.sev==="warn"?' warn':'')+'"><b>'+esc(tc(g.h))+'</b>'+esc(g.d)+chips(g.fills)+'</div>';
     });
@@ -397,9 +434,12 @@ function renderResults(r){
     goods.forEach(function(p){h += '<div class="gap good"><b>'+esc(PILLARS[p.id].name)+'</b>'+esc(PILLARS[p.id].good)+'</div>';});
     h += '</div>';
   }
-  h += stepsHtml(buildSteps(r));
+  var allSteps = buildSteps(r);
+  h += topHtml(allSteps);
+  h += stepsHtml(allSteps);
+  h += howScoresWork();
   h += dlBtn("dl2");
-  h += '<p class="small fine" style="margin-top:18px">Educational only. This report is not medical advice and does not diagnose, treat or prevent any condition. Talk to your doctor before changing supplements or medications.</p></div>';
+  h += '<p class="small fine" style="margin-top:18px">Educational only. This report is not medical advice and does not diagnose, treat or prevent any condition. Your results show possible areas to improve based on your answers, not whether you have a deficiency or health problem. Bloodwork should be interpreted by a qualified clinician. Talk to your doctor before starting, stopping or changing supplements, medications or exercise.</p><p class="small fine"><b>See a clinician promptly</b> for chest pain, fainting, unexplained weight loss, loud snoring with breathing pauses, or tiredness that does not improve.</p></div>';
   app.innerHTML = h; window.scrollTo(0,0);
   ["dl1","dl2"].forEach(function(id){var b=document.getElementById(id); if(b) b.onclick=downloadPdf;});
 }
