@@ -23,6 +23,7 @@ h2{font-size:20px;margin:0 0 4px;text-wrap:balance}
 .btn{display:inline-block;background:var(--acc);color:var(--onacc);border:0;border-radius:10px;padding:13px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
 .btn:hover{background:var(--acc2)}
 .btn:focus-visible,.opt:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .row{display:flex;gap:10px;justify-content:space-between;margin-top:22px}
 .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:20px}
@@ -32,6 +33,13 @@ h2{font-size:20px;margin:0 0 4px;text-wrap:balance}
 .gap b{display:block;color:var(--bad)}
 .gap.warn b{color:var(--yel)}
 .gap.good b{color:var(--ok)}
+.gap.info{border-color:var(--acc);background:var(--bg)}
+.gap.info b{color:var(--acc)}
+.hl{display:inline;background:#fff1a8;color:#14202b;padding:1px 5px;border-radius:4px;font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hl{background:#5a4b10;color:#ffe9a0}}
+:root[data-theme="dark"] .hl{background:#5a4b10;color:#ffe9a0}
+.gap .hlrow{display:block;margin:6px 0 2px;line-height:1.7}
+.res ul.plain{margin:6px 0 0;padding-left:18px}.res ul.plain li{margin:4px 0}
 .big{font-size:34px;font-weight:700;margin:2px 0;color:var(--bad)}
 .gap.warn .big{color:var(--yel)}
 .red{color:var(--bad);font-weight:600}
@@ -115,9 +123,16 @@ function pts(map,a){return map[a]||0;}
 
 /* 8 single-tap questions, one per screen */
 var SECTIONS = [
+ {t:"About you", s:"Your answers stay on your device. This quiz does not store them. Answer only what you are comfortable with.", q:[
+  {id:"sex", type:"one", text:"What is your sex? This decides which questions and lab ranges you see.", o:["Female","Male"]}
+ ]},
+ {t:"About you", s:"", q:[
+  {id:"age", type:"one", text:"What is your age range?", o:["Under 40","40 to 49","50 to 59","60 or older"]}
+ ]},
  {t:"Your goal", s:"", q:[
   {id:"goals", type:"one", text:"What is your main goal?", o:["Lose fat","Build muscle","More energy","Better health markers","General health"]}
  ]},
+
  {t:"Bloodwork", s:"", q:[
   {id:"lasttest", type:"one", pillar:"blood", text:"When was your last blood test?", o:["Within the last 6 months","6 to 12 months ago","1 to 2 years ago","More than 2 years ago","Never"],
    sc:function(a){return pts({"Within the last 6 months":2,"6 to 12 months ago":1},a);}}
@@ -125,7 +140,7 @@ var SECTIONS = [
  {t:"Bloodwork", s:"", q:[
   {id:"explained", type:"one", pillar:"blood", text:"Did anyone explain your results and turn them into a plan?", o:["Yes, I understood and got a plan","I understood some of it","No, I just got the numbers"],
    sc:function(a){return pts({"Yes, I understood and got a plan":2,"I understood some of it":1},a);}}
- ]},
+ ], show:function(){return ans.lasttest!=="Never";}},
  {t:"Nutrition", s:"", q:[
   {id:"protein", type:"one", pillar:"nutrition", text:"How often do you include protein in your meals?", o:["At every meal","At most meals","At some meals","Rarely, or I'm not sure"],
    sc:function(a){return pts({"At every meal":2,"At most meals":2,"At some meals":1},a);}}
@@ -135,12 +150,31 @@ var SECTIONS = [
    sc:function(a){return pts({"Rarely":2,"A few days a week":1},a);}}
  ]},
  {t:"Nutrition", s:"", q:[
-  {id:"supps", type:"one", pillar:"nutrition", text:"Which best describes your supplements?", o:["I take none","I take some, chosen with my bloodwork or a clinician","I take some, chosen from ads, friends or reviews","I take some and I'm not sure why"],
+  {id:"supps", type:"one", pillar:"nutrition", text:"Which best describes your supplements?", o:["I take none","I take some, chosen with my bloodwork or a clinician","I take some, chosen from my own online research","I take some, chosen from ads, friends or reviews","I take some and I'm not sure why"],
    sc:function(a){return pts({"I take none":1,"I take some, chosen with my bloodwork or a clinician":2},a);}}
  ]},
  {t:"Fitness", s:"", q:[
   {id:"training", type:"one", pillar:"fitness", text:"How many days a week do you do strength training?", o:["0 days","1 to 2 days","3 or more days"],
    sc:function(a){return pts({"1 to 2 days":1,"3 or more days":2},a);}}
+ ]},
+
+ {t:"Life stage", s:"These questions add context and are not scored.", show:function(){return has("sex","Female");}, q:[
+  {id:"stage", type:"one", text:"Which best describes your periods?", o:["My periods are regular","My periods are becoming irregular","I have had no period for 12 months or more","My periods stopped because of surgery or treatment","I am pregnant or had a baby in the last 12 months"]}
+ ]},
+ {t:"Life stage", s:"", show:function(){return has("sex","Female");}, q:[
+  {id:"vaso", type:"one", text:"In the past 4 weeks, how much have hot flashes, night sweats or waking at night affected you?", o:["Not at all","A little","Quite a bit","Extremely"]}
+ ]},
+ {t:"Life stage", s:"", show:function(){return has("sex","Female");}, q:[
+  {id:"hrt", type:"one", text:"Do you use hormonal birth control or menopause hormone therapy?", o:["No","Yes, hormonal birth control","Yes, menopause hormone therapy","I am not sure"]}
+ ]},
+ {t:"Sleep breathing", s:"These questions add context and are not scored.", show:function(){return has("sex","Male");}, q:[
+  {id:"snore", type:"one", text:"Do you snore loudly, or has anyone seen you stop breathing in your sleep?", o:["No","I snore loudly","Someone has seen me stop breathing","Both of these","I am not sure"]}
+ ]},
+ {t:"Daytime sleepiness", s:"", show:function(){return has("sex","Male");}, q:[
+  {id:"doze", type:"one", text:"How likely are you to doze off during the day when you sit quietly, such as reading or watching TV?", o:["Never","Slight chance","Moderate chance","High chance"]}
+ ]},
+ {t:"Energy, strength and drive", s:"", show:function(){return has("sex","Male");}, q:[
+  {id:"drive", type:"one", text:"In the past 3 months, how many of these have you noticed: lower energy, lower strength, lower drive?", o:["None","One","Two","All three"]}
  ]},
  {t:"Sleep and recovery", s:"", q:[
   {id:"sleep", type:"one", pillar:"sleep", text:"How do you sleep?", o:["7 or more hours and I wake rested","7 or more hours but I wake tired","Under 7 hours but I feel fine","Under 7 hours and I wake tired"],
@@ -165,21 +199,23 @@ function tc(s){
 function has(id,v){var a=ans[id];return Array.isArray(a)?a.indexOf(v)>-1:a===v;}
 function hasAny(id,list){return list.some(function(v){return has(id,v);});}
 
+function visList(){return SECTIONS.filter(function(s){return !s.show || s.show();});}
 function header(){
-  var pct = Math.round(step/total*100);
-  return '<div class="step">Question '+(step+1)+' of '+total+'</div><div class="bar"><i style="width:'+pct+'%"></i></div>';
+  var vl = visList(), pos = Math.max(0,vl.indexOf(SECTIONS[step])), n = vl.length;
+  var pct = Math.round(pos/n*100);
+  return '<div class="step">Question '+(pos+1)+' of '+n+'</div><div class="bar"><i style="width:'+pct+'%"></i></div>';
 }
 
 function renderIntro(){
   app.innerHTML = '<div class="card"><span class="tag">Free Health Assessment Quiz</span><h1>What Support Does Your Body Need?</h1>'+
-  '<p class="sub">Take this free health assessment to see where your health gaps are and what could fill them. It checks your bloodwork, nutrition, fitness and sleep, then gives you a personalized step-by-step roadmap.</p>'+
+  '<p class="sub">Take this free health assessment to see where your health gaps are and what could fill them. It checks your bloodwork, nutrition, fitness and sleep, adds a few questions about you, then gives you one consolidated report with a personalized step-by-step roadmap.</p>'+
   '<button class="btn" id="start">Start the assessment</button><p class="small" style="margin-top:14px">Educational only. This is not medical advice and does not diagnose or treat any condition.</p></div>';
   document.getElementById("start").onclick = function(){step=0;renderStep();};
 }
 
 function renderStep(){
   advancing = false;
-  if(SECTIONS[step] && SECTIONS[step].q[0].id==="explained" && ans.lasttest==="Never"){delete ans.explained; if(window.__back){step--;}else{step++;}}
+  while(SECTIONS[step] && SECTIONS[step].show && !SECTIONS[step].show()){delete ans[SECTIONS[step].q[0].id]; step += window.__back ? -1 : 1;}
   var sec = SECTIONS[step], last = step===SECTIONS.length-1;
   var h = '<div class="card">'+header()+'<h2 style="margin-top:16px">'+esc(tc(sec.t))+'</h2>'+(sec.s?'<p class="sub">'+esc(sec.s)+'</p>':'');
   sec.q.forEach(function(q){
@@ -189,25 +225,32 @@ function renderStep(){
       h += '<label class="opt'+(sel?' sel':'')+'"><input type="radio" name="'+q.id+'" data-q="'+q.id+'" value="'+esc(o)+'"'+(sel?' checked':'')+'><span>'+esc(o)+'</span></label>';
     });
   });
-  h += '<div class="row">'+(step>0?'<button class="btn ghost" id="back">Back</button>':'<span></span>')+'<span></span></div></div>';
+  h += '<div class="row">'+(step>0?'<button class="btn ghost" id="back" type="button">Back</button>':'<span></span>')+'<button class="btn" id="submit" type="button" data-prev="'+esc(ans[sec.q[0].id]||"")+'"'+(ans[sec.q[0].id]?'':' disabled')+'>'+(last?'Submit and see my results':'Submit')+'</button></div></div>';
   app.innerHTML = h;
   wire(sec, last);
   window.scrollTo(0,0);
 }
 
+var BRANCH_IDS = ["stage","vaso","hrt","snore","doze","drive"];
 function wire(sec, last){
-  var qs = {}; sec.q.forEach(function(q){qs[q.id]=q;});
+  var q0 = sec.q[0], sub = document.getElementById("submit");
+  /* picking an answer only selects it; Submit moves on. Re-picking or re-submitting the same answer always works. */
   app.querySelectorAll("input[data-q]").forEach(function(el){
     el.onchange = function(){
-      if(advancing){return;}
-      advancing = true;
       ans[el.dataset.q] = el.value;
+      app.querySelectorAll("label.opt").forEach(function(l){l.className = "opt";});
       var lab = el.closest("label"); if(lab){lab.className = "opt sel";}
-      setTimeout(function(){
-        if(last){renderResults(analyze());} else {step++; renderStep();}
-      },180);
+      if(sub){sub.disabled = false;}
     };
   });
+  if(sub){
+    sub.onclick = function(){
+      if(!ans[q0.id]){return;}
+      /* changing sex clears the other sex's follow-up answers so they never leak into the results */
+      if(q0.id==="sex" && sub.dataset.prev && sub.dataset.prev!==ans.sex){BRANCH_IDS.forEach(function(k){delete ans[k];});}
+      if(last){renderResults(analyze());} else {step++; renderStep();}
+    };
+  }
   var b = document.getElementById("back"); if(b) b.onclick=function(){window.__back=true;step--;renderStep();window.__back=false;};
 }
 
@@ -225,7 +268,7 @@ function findings(id){
   var trainLow = hasAny("training",["0 days","1 to 2 days"]);
   var sleepShort = hasAny("sleep",["Under 7 hours but I feel fine","Under 7 hours and I wake tired"]);
   var tired = hasAny("sleep",["7 or more hours but I wake tired","Under 7 hours and I wake tired"]);
-  var guess = has("supps","I take some, chosen from ads, friends or reviews");
+  var guess = hasAny("supps",["I take some, chosen from ads, friends or reviews","I take some, chosen from my own online research"]);
 
   if(id==="blood"){
     if(none || stale){
@@ -238,9 +281,10 @@ function findings(id){
   }
   if(id==="nutrition"){
     if(proteinLow){add("warn","Protein may be spread thin","Getting enough protein across the day supports muscle, fullness and recovery, and protein at only some meals can make that harder.",["nutrition"]);}
-    if(has("slumps","Most days")){add("bad","Always tired?","Regular crashes can trace back to meals, sleep, stress, medicines, health conditions or nutrient levels. Even a blood test that looked normal may not show the full picture, so it is worth talking with a clinician if this keeps up.",["blood","nutrition","recovery"]);}
+    if(has("slumps","Most days")){add("bad","Always tired?","Regular crashes can trace back to meals, sleep, stress, medicines, health conditions or nutrient levels. Even a blood test that looked normal may not show the full picture, so talk with a clinician if this keeps up.",["blood","nutrition","recovery"]);}
     else if(has("slumps","A few days a week")){add("warn","Your energy dips a few days a week","Dips like this may be tied to meal timing, sleep, stress or low nutrient levels.",["nutrition","recovery"]);}
-    if(guess){add("bad","Your supplements may not match your own numbers","You pick supplements from ads, other people or reviews. That does not account for your own results, medicines or health history.",["supps","blood"]);}
+    if(has("supps","I take some, chosen from my own online research")){add("warn","Your research may not match your own numbers","Researching what you take is a good habit. Research cannot show what your own body is low or high in, or how a supplement fits your medicines and health history. Current bloodwork closes that gap.",["supps","blood"]);}
+    else if(guess){add("bad","Your supplements may not match your own numbers","You pick supplements from ads, other people or reviews. That does not account for your own results, medicines or health history.",["supps","blood"]);}
     else if(has("supps","I take some and I'm not sure why")){add("warn","You are not sure what you take fits you","Not being sure is a good reason to review them with your clinician.",["supps","blood"]);}
     if(goal("Lose fat") && proteinLow){add("warn","Your fat loss goal is missing some protein","Your answers point to a gap in protein at most meals.",["nutrition"]);}
     if(goal("Build muscle") && proteinLow){add("warn","Your muscle goal is missing some protein","Building muscle leans on enough protein across the day. Your answers point to a gap in protein at most meals.",["nutrition"]);}
@@ -282,8 +326,116 @@ function analyze(){
   /* how many gaps each kind of support could fill */
   var supCount = {}; SUPORDER.forEach(function(k){supCount[k]=0;});
   pil.forEach(function(p){p.f.forEach(function(g){g.fills.forEach(function(k){supCount[k]++;});});});
+  var ctx = ctxFlags();
+  ctx.forEach(function(g){g.fills.forEach(function(k){supCount[k]++;});});
 
-  return {pil:pil,sorted:sorted,score:score,overall:overall,nGaps:nGaps,priority:priority,areas:areas,supCount:supCount};
+  return {ctx:ctx,pil:pil,sorted:sorted,score:score,overall:overall,nGaps:nGaps,priority:priority,areas:areas,supCount:supCount};
+}
+
+
+/* ---------- context flags: not scored, never a diagnosis ---------- */
+function ctxFlags(){
+  var f = [];
+  function add(sev,h,d,fills){f.push({sev:sev,h:h,d:d,fills:fills});}
+  var change = hasAny("stage",["My periods are becoming irregular","I have had no period for 12 months or more","My periods stopped because of surgery or treatment"]);
+  var vaso = hasAny("vaso",["Quite a bit","Extremely"]);
+  if(change || vaso){add("warn","Your life stage may be part of your energy picture","Hormone changes around menopause can affect sleep, energy and mood, and a habits quiz cannot tell what is behind your symptoms. Bring this up with a clinician. Bloodwork can add context, such as thyroid, iron, B12 and vitamin D, which can also drive tiredness.",["blood","clinician"]);}
+  if(has("stage","I am pregnant or had a baby in the last 12 months")){add("warn","Pregnancy and the months after birth change what is normal","Blood counts, iron and thyroid readings differ during pregnancy and after birth, so general adult ranges may not apply. Work with your own clinician on what to test and when.",["clinician"]);}
+  if(hasAny("hrt",["Yes, hormonal birth control","Yes, menopause hormone therapy"])){add("warn","Your hormone use can change some lab results","Hormonal birth control and menopause hormone therapy can change some hormone-related results, so tell whoever reads your bloodwork what you use.",["clinician"]);}
+  if(hasAny("snore",["Someone has seen me stop breathing","Both of these"])){add("bad","Breathing pauses in sleep can leave you tired","Pauses in breathing or loud snoring can disrupt sleep even when you spend enough hours in bed. Tell a clinician, since a sleep evaluation can check this.",["recovery","clinician"]);}
+  else if(has("snore","I snore loudly")){add("warn","Loud snoring can affect how rested you feel","Loud snoring can disrupt sleep quality. Mention it to a clinician, especially if you also wake tired.",["recovery"]);}
+  if(hasAny("doze",["Moderate chance","High chance"])){add("warn","You may doze off during the day","Dozing off while sitting quietly can come from short sleep, a sleep disorder, medicines or other health issues. If it continues after you fix your sleep hours, mention it to a clinician.",["recovery","clinician"]);}
+  if(hasAny("drive",["Two","All three"])){add("warn","Changes in energy, strength and drive","These have many possible causes, such as sleep, stress, body weight, medicines, thyroid or hormone levels. A clinician decides whether testing fits you, and one result does not diagnose anything.",["blood","clinician"]);}
+  return f;
+}
+
+function age50(){return hasAny("age",["50 to 59","60 or older"]);}
+
+/* one consolidated summary: the biggest gaps, how they connect, what already works */
+function summaryHtml(r,steps){
+  var top = topSteps(steps), conn = [], well = [];
+  var proteinLow = hasAny("protein",["At some meals","Rarely, or I'm not sure"]);
+  var trainLow = hasAny("training",["0 days","1 to 2 days"]);
+  var sleepShort = hasAny("sleep",["Under 7 hours but I feel fine","Under 7 hours and I wake tired"]);
+  var tired = hasAny("sleep",["7 or more hours but I wake tired","Under 7 hours and I wake tired"]);
+  var stale = hasAny("lasttest",["1 to 2 years ago","More than 2 years ago","Never"]);
+  var guess = hasAny("supps",["I take some, chosen from ads, friends or reviews","I take some, chosen from my own online research","I take some and I'm not sure why"]);
+  var change = hasAny("stage",["My periods are becoming irregular","I have had no period for 12 months or more","My periods stopped because of surgery or treatment"]);
+  if((sleepShort||tired) && hasAny("slumps",["Most days","A few days a week"])){conn.push("Your sleep and your energy dips may be feeding each other.");}
+  if(proteinLow && trainLow){conn.push("Protein at only some meals and little strength training work against muscle together.");}
+  if(stale && guess){conn.push(has("supps","I take some, chosen from my own online research") ? "Your supplements come from your own research, but they are not matched to current bloodwork, so nothing confirms they fit your numbers." : "Your supplements are not matched to current bloodwork, so they are guesses.");}
+  if(age50() && trainLow){conn.push("After 50, muscle and strength decline gradually without regular strength work.");}
+  if(change && (sleepShort||tired)){conn.push("Your life stage and your sleep may be linked, so look at them together with a clinician.");}
+  if(hasAny("protein",["At every meal","At most meals"])){well.push("You include protein at most or all meals.");}
+  if(has("training","3 or more days")){well.push("You do strength training 3 or more days a week.");}
+  if(has("sleep","7 or more hours and I wake rested")){well.push("You sleep 7 or more hours and wake rested.");}
+  if(has("lasttest","Within the last 6 months")){well.push("Your bloodwork is recent.");}
+  if(has("slumps","Rarely")){well.push("Your energy stays steady most days.");}
+  if(has("supps","I take some, chosen with my bloodwork or a clinician")){well.push("Your supplements are chosen with bloodwork or a clinician.");}
+  var h = '<div class="sect"><h2>Your Summary</h2>';
+  if(top.length){
+    h += '<p style="margin:6px 0 0">Your answers point to '+r.nGaps+' gap'+(r.nGaps===1?'':'s')+' across '+r.areas+' area'+(r.areas===1?'':'s')+'. The biggest: '+top.map(function(s){return '<b>'+esc(s.title.toLowerCase())+'</b>';}).join(', ')+'.</p>';
+  } else {
+    h += '<p style="margin:6px 0 0">Your answers show few gaps. Consistency matters most now.</p>';
+  }
+  if(conn.length){h += '<h3 style="margin:14px 0 0;font-size:16px">How your answers connect</h3><ul class="plain">'+conn.slice(0,2).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';}
+  if(well.length){h += '<h3 style="margin:14px 0 0;font-size:16px">What you are already doing well</h3><ul class="plain">'+well.slice(0,4).map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>';}
+  return h+'</div>';
+}
+
+function ctxHtml(r){
+  if(!r.ctx.length){return "";}
+  var h = '<div class="sect"><h2>More Context From Your Answers</h2><p class="small" style="margin:0">These answers are not scored and are not diagnoses. They are patterns to discuss with a clinician.</p>';
+  r.ctx.forEach(function(g){h += '<div class="gap'+(g.sev==="warn"?' warn':'')+'"><b>'+esc(tc(g.h))+'</b>'+esc(g.d)+chips(g.fills)+'</div>';});
+  return h+'</div>';
+}
+
+/* deeper insight: the numbers a clinician may look at when energy is low */
+function numbersHtml(){
+  var F = has("sex","Female"), M = has("sex","Male");
+  function hl(name,verb,t){return '<span class="hlrow"><span class="hl">'+esc(name+' '+verb+' '+t)+'</span></span>';}
+  /* each marker: what it is, then the highlighted range for the person's sex (both when unspecified) */
+  var rows = [
+   {n:"TSH",d:"A signal from your pituitary that tells your thyroid how hard to work. High or low values can go with tiredness.",all:"0.4 to 4.0 mIU/L"},
+   {n:"Free T4",d:"Usually read together with TSH to see what your thyroid is doing.",all:"0.8 to 1.8 ng/dL"},
+   {n:"Hemoglobin",d:"Carries oxygen in your blood. Low levels (anemia) can cause tiredness and weakness.",m:"about 13.5 to 17.5 g/dL",f:"about 12.0 to 15.5 g/dL"},
+   {n:"Hematocrit",d:"The share of your blood made up of red blood cells.",m:"41% to 50%",f:"36% to 47%"},
+   {n:"Red blood cell count",d:"How many red blood cells you have to carry oxygen.",m:"about 4.5 to 5.9 million per microliter",f:"about 4.0 to 5.2 million per microliter"},
+   {n:"Ferritin",d:"Your stored iron. Low stores can show up before hemoglobin drops, and inflammation can push the number up and hide low iron. Some labs and clinicians treat a result under 30 ng/mL as low stores even when it sits inside the printed range."+(F?" Periods are a common reason iron runs low, and ferritin tends to rise after menopause.":""),m:"24 to 336 ng/mL",f:"11 to 307 ng/mL"},
+   {n:"Vitamin B12",d:"Needed to make red blood cells. Absorption can drop with age, some diets and some medicines.",all:"about 200 to 900 pg/mL"},
+   {n:"Vitamin D (25-OH)",d:"Some labs use 30 ng/mL as the cutoff, so check your lab's range.",all:"20 ng/mL or higher for most people"},
+   {n:"Fasting glucose and A1c",d:"Blood sugar now, and over about 3 months. A clinician should review values above these ranges.",all:"under 100 mg/dL for fasting glucose and under 5.7% for A1c"},
+   {n:"HDL cholesterol",d:"A heart-risk marker, not an energy marker. Mayo Clinic lists 60 mg/dL or higher as desirable for both sexes.",m:"at risk below 40 mg/dL",f:"at risk below 50 mg/dL",verb:"is considered"},
+   {n:"Total testosterone",d:"Checked only when symptoms fit, and a clinician repeats it before drawing any conclusion. It also varies with age and time of day.",m:"about 300 to 1,000 ng/dL",f:"roughly 15 to 70 ng/dL"}
+  ];
+  var h = '<div class="sect"><h2>Bloodwork Numbers to Know</h2><p class="small" style="margin:0">Typical adult ranges from public reference tables such as Mayo Clinic and MedlinePlus. These are lab reference ranges, not personal targets. Labs differ, so the range printed on your own report is the one that counts. A number outside a range does not diagnose anything, and a number inside it does not rule anything out.</p>';
+  rows.forEach(function(x){
+    var v = x.verb || "is typically", who = "";
+    if(x.all){who += hl(x.n,v,x.all+" for men and women.");}
+    else if(F){who += hl(x.n,v,x.f+" for women.");}
+    else if(M){who += hl(x.n,v,x.m+" for men.");}
+    else {who += hl(x.n,v,x.m+" for men.")+hl(x.n,v,x.f+" for women.");}
+    h += '<div class="gap info"><b>'+esc(x.n)+'</b>'+esc(x.d)+who+'</div>';
+  });
+  return h+'</div>';
+}
+
+function insuranceHtml(){
+  return '<div class="sect"><h2>Does Insurance Pay for Bloodwork?</h2><ul class="plain">'+
+  '<li>It depends on your plan, your history and why the test is ordered. Ask your insurer before you book.</li>'+
+  '<li>Screening for people without symptoms follows set schedules. Medicare, for example, covers a cholesterol screening once every 5 years.</li>'+
+  '<li>Testing because of symptoms, an abnormal result or treatment monitoring is billed as diagnostic, and a clinician can repeat it more than once a year when they document a medical reason. Medicare\'s national thyroid policy, for example, allows up to 2 tests a year when you are stable, and more when treatment changes.</li>'+
+  '<li>Plans often cover tests like vitamin D, ferritin and a blood count only when there is a medical reason.</li></ul></div>';
+}
+
+function strengthHtml(){
+  if(!age50()){return "";}
+  var told = has("training","0 days") ? "You told us you do 0 days of strength training." : (has("training","1 to 2 days") ? "You told us you do 1 to 2 days of strength training." : "You told us you do 3 or more days of strength training, which meets the guideline.");
+  return '<div class="sect"><h2>Strength Training After 50</h2><p class="small" style="margin:0">'+esc(told)+'</p><ul class="plain">'+
+  '<li>Muscle mass commonly declines about 1 to 2% per year after 50, and strength tends to fall faster than muscle size. Studies report different rates, so treat these as general figures.</li>'+
+  '<li>Without strength work, this can show up as slower walking, harder stairs and a higher chance of falls.</li>'+
+  '<li>Resistance training can improve bone density at the hip, blood sugar control and blood pressure.</li>'+
+  '<li>The CDC advises muscle-strengthening activity at least 2 days a week for older adults. That guidance is written for ages 65 and older, and the general adult guideline is the same 2 days.</li></ul></div>';
 }
 
 /* a short, ordered action plan built from the answers: what to do and why */
@@ -296,7 +448,7 @@ function buildSteps(r){
   var trainLow = hasAny("training",["0 days","1 to 2 days"]);
   var sleepShort = hasAny("sleep",["Under 7 hours but I feel fine","Under 7 hours and I wake tired"]);
   var tired = hasAny("sleep",["7 or more hours but I wake tired","Under 7 hours and I wake tired"]);
-  var guess = has("supps","I take some, chosen from ads, friends or reviews");
+  var guess = hasAny("supps",["I take some, chosen from ads, friends or reviews","I take some, chosen from my own online research"]);
   var S = [];
 
   if(W.blood>0){
@@ -377,6 +529,7 @@ function howScoresWork(){
   '<li><b>Nutrition Habits:</b> protein across your meals, energy crashes and how you choose supplements.</li>'+
   '<li><b>Strength and Fitness:</b> how many days a week you do strength training.</li>'+
   '<li><b>Sleep and Recovery:</b> your sleep hours and how rested you wake.</li></ul>'+
+  '<p class="small" style="margin:8px 0 0">Your age range and the life stage or sleep-breathing questions are not scored. They only add context to your report.</p>'+
   '<p class="small" style="margin:8px 0 0">Not having a recent test does not mean your health is poor. It means there is less information to work with. Your answers stay on your device. This quiz does not store them.</p></div>';
 }
 
@@ -394,6 +547,7 @@ function chips(fills){
 
 function renderResults(r){
   var goals = ans.goals || "";
+  var allSteps = buildSteps(r);
   var h = '<div class="card res"><span class="tag">Your Free Health Assessment Results</span><h1>Your Health Gaps and How to Fill Them</h1>';
   h += '<p class="small taken">Taken on '+esc(new Date().toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}))+'</p>';
   h += dlBtn("dl1");
@@ -404,6 +558,13 @@ function renderResults(r){
     h += '<div class="cat"><span class="nm">'+esc(PILLARS[p.id].name)+'</span><span class="pill p-'+p.tier.k+'">'+p.tier.label+'</span><div class="meter"><i class="m-'+p.tier.k+'" style="width:'+Math.max(p.pct,4)+'%"></i></div></div>';
   });
   h += '</div>';
+
+  h += summaryHtml(r,allSteps);
+  h += topHtml(allSteps);
+  h += ctxHtml(r);
+  h += numbersHtml();
+  h += insuranceHtml();
+  h += strengthHtml();
 
   /* the support that could fill the gaps */
   var needed = SUPORDER.filter(function(k){return r.supCount[k]>0;}).sort(function(a,b){return r.supCount[b]-r.supCount[a];});
@@ -434,8 +595,6 @@ function renderResults(r){
     goods.forEach(function(p){h += '<div class="gap good"><b>'+esc(PILLARS[p.id].name)+'</b>'+esc(PILLARS[p.id].good)+'</div>';});
     h += '</div>';
   }
-  var allSteps = buildSteps(r);
-  h += topHtml(allSteps);
   h += stepsHtml(allSteps);
   h += howScoresWork();
   h += dlBtn("dl2");
